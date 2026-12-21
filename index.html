@@ -14,7 +14,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--sn);font:18px/1.5 'Jua',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#app{position:relative;width:100%;height:100vh;height:100dvh;margin:0 auto}
+#app{position:absolute;left:0;top:0;width:100%;height:100vh;height:100dvh;transform-origin:0 0}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
 .screen.on{display:flex}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
@@ -264,7 +264,8 @@ function loop(f){const tok=run;const step=()=>{if(tok!==run)return;if(f()!==fals
 const now=()=>performance.now()/1000;
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 function home(){reset();show('home')}
-function fit(cv){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return{c,W:r.width,H:r.height}}
+let K=1;
+function fit(cv){const W=cv.offsetWidth,H=cv.offsetHeight,d=Math.min((devicePixelRatio||1)*K,3);cv.width=Math.round(W*d);cv.height=Math.round(H*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return{c,W,H}}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath()}
 const qb=(a,b,c,t)=>(1-t)*(1-t)*a+2*(1-t)*t*b+t*t*c;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -566,6 +567,16 @@ function g6(){
   draw(n);
  });
 }
+
+/* ---------- 화면 크기 맞추기: 폭 800 기준으로 그린 뒤 큰 화면은 통째로 확대 ---------- */
+let fw=0;
+function sizeApp(){const w=innerWidth,h=innerHeight;if(w===fw)return;fw=w;
+ const app=$('#app'),tall=matchMedia('(pointer: coarse)').matches&&h<w*1.2,hh=tall?w*1.4:h;
+ K=w>800?w/800:1;
+ app.style.width=(w/K)+'px';app.style.height=(hh/K)+'px';app.style.transform=K>1?`scale(${K})`:'';
+ const ov=tall?'auto':'hidden';document.documentElement.style.overflow=document.body.style.overflow=ov;
+ document.body.style.height=tall?(hh+'px'):''}
+sizeApp();addEventListener('resize',sizeApp);
 
 /* ---------- 눈 내리는 배경 ---------- */
 const sc=$('#snow'),sx2=sc.getContext('2d');let fl=[];
